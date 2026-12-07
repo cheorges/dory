@@ -17,7 +17,10 @@ from dory.ingest import RunResult, _worker_env, classify
 from dory.state import StateDir
 from dory.worker import Outcome
 
-MAX_BUDGET_USD = 0.25
+MIN_BUDGET_USD = 0.25
+# The cap of one run grows with its files: one turn without tools cannot run away, but a cap
+# below the real cost breaks every run (opus took 0.43 USD on 38,074 characters, 2026-12-06).
+USD_PER_CHAR = 1 / 40_000
 TIMEOUT_SECONDS = 180
 MAX_FAILURES = 3  # per text: a hash that failed this often waits until the text changes
 SETTINGS = json.dumps({"disableAllHooks": True})
@@ -36,7 +39,8 @@ Write the summary and nothing else: no preamble, no closing remark, no code fenc
 - Write in {language}. Keep commands, paths, code and identifiers as they are. Headings stay in
   English.
 - Pitfalls and decisions first, each with what goes wrong without it; then facts, how-tos and
-  preferences. Leave out history and detail a reader can look up in the files.
+  preferences. Leave out history and detail a reader can look up in the files, but keep the
+  month a state was seen in ("as of 11.2026") with that state.
 - Keep the gist of the user's own notes (the files under a project's notes/ folder and under
   library/), in their words where possible.
 - Short bullets under the headings ### Pitfalls, ### Decisions, ### Facts, ### How-to,
@@ -44,7 +48,12 @@ Write the summary and nothing else: no preamble, no closing remark, no code fenc
 """
 
 
-def build_command(config: Config, target: int) -> list[str]:
+def budget_usd(chars: int) -> float:
+    """The cap of a summary run over `chars` characters of input."""
+    return max(MIN_BUDGET_USD, chars * USD_PER_CHAR)
+
+
+def build_command(config: Config, target: int, budget: float = MIN_BUDGET_USD) -> list[str]:
     prompt = SYSTEM_PROMPT.format(target=target, language=config.language)
     return [
         "claude",
@@ -63,7 +72,7 @@ def build_command(config: Config, target: int) -> list[str]:
         "--output-format",
         "json",
         "--max-budget-usd",
-        str(MAX_BUDGET_USD),
+        f"{budget:.2f}",
         "--model",
         config.model,
     ]
@@ -125,9 +134,9 @@ def make_summarize(
         target = summary.target_chars(config)
         run_dir = state.summaries / "run"
         run_dir.mkdir(parents=True, exist_ok=True)
-        result = runner(
-            build_command(config, target), run_dir, _worker_env(), TIMEOUT_SECONDS, stdin_text(text)
-        )
+        stdin = stdin_text(text)
+        command = build_command(config, target, budget_usd(len(stdin)))
+        result = runner(command, run_dir, _worker_env(), TIMEOUT_SECONDS, stdin)
         outcome, error, cost = classify(result)
         written = _clean(_result(result), target) if outcome is Outcome.DONE else ""
         if outcome is Outcome.DONE and not written:

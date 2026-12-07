@@ -2,7 +2,7 @@
 
 ## Status
 
-In Progress (2026-10-24): built and ready with 0.11.0 on `feat/knowledge-capture`; the merge and the tag `v0.11.0` are the author's.
+Done (2026-10-26): released as 0.11.0.
 
 ---
 

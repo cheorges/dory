@@ -2,7 +2,7 @@
 
 ## Status
 
-In Progress (2026-10-24): built and ready as 0.11.0 on `feat/knowledge-capture`; the merge and the tag `v0.11.0` are the author's. The comparison run (Story 2) led to one more rule: a working rule the user sets is a preference, also when the session calls it a decision.
+Done (2026-10-26): released as 0.11.0.
 
 ---
 
@@ -207,10 +207,10 @@ All three decisions change the rules text in `plugin/skills/rules/SKILL.md`; no 
 **Acceptance Criteria:**
 - [x] Version 0.11.0 in `pyproject.toml`, `plugin/.claude-plugin/plugin.json` and `plugin/dory/__init__.py`
 - [x] CHANGELOG entry and the guide's section on what the worker writes are updated
-- [ ] Merged through a pull request with a merge commit, tag `v0.11.0` pushed (the author)
+- [x] Merged through a pull request with a merge commit, tag `v0.11.0` pushed (the author)
 
 **Priority:** Medium
-**Status:** In Progress (ready to merge)
+**Status:** Done (2026-10-26)
 
 ### Story 4: A catalog of every entry in the bundle
 **As a** user whose sessions now leave more entries

@@ -2,6 +2,12 @@
 
 All notable changes to dory are listed here. Versions follow [Semantic Versioning](https://semver.org/); the version lives in `pyproject.toml`, `plugin/.claude-plugin/plugin.json` and `plugin/dory/__init__.py`, and a test keeps them in sync.
 
+## 0.12.0 (2026-12-06)
+
+- **Summaries of large projects work with opus.** A summary run had a fixed cap of 0.25 USD; with opus a project of 38,000 characters costs 0.43 USD, so every run stopped at the cap, and the session start loaded the project's files cut at its limit instead. The cap now grows with the files: 1 USD per 40,000 characters, at least 0.25 USD. The cap only stops a runaway run; a summary costs what it costs.
+- **No "today" in an entry.** A state that changes by itself (which version is deployed, a budget that is used up, a tool that does not support something yet) is written as the lasting rule behind it, and the current state, where it matters, with the month it was seen in: "deployed is version 2, as of 11.2026". Before, such entries said "deployed today" or "not yet supported" and turned wrong without anyone noticing.
+- **One place for what another project also holds.** An insight about this project's own setup that another project's file already states goes into this project's file only, not also into a topic file; the rules said "as well", which the worker sometimes read as both.
+
 ## 0.11.0 (2026-10-24)
 
 The worker keeps more of what a later session needs, and every change it makes to an entry can be traced and checked ([Record 008](docs/records/008-knowledge-capture.md)). `/dory:library` proposes the files that should link an entry from what code finds in the whole vault, and never replaces an entry by accident ([Record 009](docs/records/009-library-candidates.md)).

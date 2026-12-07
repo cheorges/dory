@@ -12,7 +12,7 @@ from dory.ingest import RunResult
 from dory.project import project_for_root
 from dory.recall import CUT_MARKER, STALE, recall
 from dory.state import StateDir
-from dory.summarize import CUT, build_command, make_summarize
+from dory.summarize import CUT, MIN_BUDGET_USD, budget_usd, build_command, make_summarize
 from dory.worker import Outcome, run
 
 FIXTURE = Path(__file__).parent / "fixtures" / "transcripts" / "resume-compact.jsonl"
@@ -478,3 +478,22 @@ def test_an_empty_result_is_a_failure_and_writes_nothing(world):
 
     assert summary.load(state, NAME) is None
     assert runs(state)[0]["outcome"] == "failed"
+
+
+def test_the_budget_of_a_summary_run_grows_with_its_files():
+    assert budget_usd(1_000) == MIN_BUDGET_USD
+    assert budget_usd(38_074) > 0.43  # opus took 0.43 USD on the hub's 38,074 characters
+    assert budget_usd(80_000) == 2 * budget_usd(40_000)
+
+
+def test_the_run_gets_the_budget_of_its_files(world):
+    config, state, hub, _ = world
+    knowledge(config.vault, 400)
+    runner = FakeRunner()
+
+    assert done_pass(state, hub, make_summarize(config, state, runner)) == "done"
+
+    command, stdin = runner.calls[0]
+    budget = float(command[command.index("--max-budget-usd") + 1])
+    assert budget == pytest.approx(budget_usd(len(stdin)), abs=0.005)
+    assert budget > MIN_BUDGET_USD

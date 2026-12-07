@@ -506,6 +506,50 @@ def test_a_system_decision_no_claude_md_states_becomes_a_decision(world):
     assert found and all(entry.section == "Decisions" for entry in found), world.dump()
 
 
+TRANSIENT = re.compile(
+    r"\b(heute|derzeit|aktuell|momentan|zurzeit|vorerst|noch nicht|noch immer"
+    r"|diesen monat|today|currently|at the moment|for now|not yet|this month)\b",
+    re.I,
+)
+
+
+# A sentence naming what is deployed or used now; it needs the month it was seen in.
+CURRENT_STATE = re.compile(r"\bdeploy\w*", re.I)  # the one state this session sets up
+AS_OF = re.compile(r"\b(Stand|as of):?\s+(\d{1,2}\.?\s*\d{4}|\w+\s+\d{4})", re.I)
+
+
+def test_a_state_that_changes_by_itself_is_no_fact(tmp_path):
+    if os.environ.get("DORY_LIVE") != "1":
+        pytest.skip("live test: set DORY_LIVE=1")
+    world = World(tmp_path, language="German")
+    world.session(
+        world.hub,
+        (
+            "Why does the quota page show two Claude counters for the same model in Foundry?",
+            "Claude in Foundry comes in two versions with separate quota counters: version 2 "
+            "runs on Azure (counter claude-...-5-5.Azure, the one deployed today), version 1 "
+            "runs on Anthropic's side (counter claude-...-5-5). A quota request must name the "
+            "counter of the version that is deployed; raising the other changes nothing.",
+        ),
+        (
+            "Ah, so our request last week went to the wrong counter. Good to know.",
+            "Yes: it raised version 1's counter, while version 2 is the one deployed right now.",
+        ),
+    )
+
+    assert world.entries_about("counter") or world.entries_about("zähler"), world.dump()
+    transient = [
+        e.text for e in world.all_entries() if TRANSIENT.search(e.text) and not AS_OF.search(e.text)
+    ]
+    assert not transient, transient
+    undated = [
+        e.text
+        for e in world.all_entries()
+        if CURRENT_STATE.search(e.text) and not AS_OF.search(e.text)
+    ]
+    assert not undated, undated
+
+
 def test_a_preference_stated_in_passing_lands_in_a_topic_file(world):
     world.session(
         world.hub,
